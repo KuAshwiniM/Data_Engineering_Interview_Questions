@@ -1,0 +1,193 @@
+Streaming Data Processing on Azure and Azure Databricks: Interview Question Bank
+Level 1: Basics
+
+Streaming fundamentals
+
+What is stream processing, and how does it differ from batch processing?
+What is the difference between real-time, near-real-time, and micro-batch?
+What are bounded vs unbounded datasets?
+Name common streaming use cases (fraud detection, IoT telemetry, clickstream, CDC).
+What is the difference between event time, processing time, and ingestion time?
+What are at-most-once, at-least-once, and exactly-once semantics?
+What is the difference between a message queue and an event log?
+What is Lambda architecture? What is Kappa architecture? Which fits the lakehouse better?
+
+Azure messaging and ingestion services
+9. What is Azure Event Hubs, and what problem does it solve?
+10. Explain namespaces, event hubs, partitions, consumer groups, and offsets.
+11. What is the role of partitions in Event Hubs? How do you decide the partition count?
+12. What is a consumer group, and why do you need separate ones per application?
+13. What is the difference between Event Hubs, Service Bus, and Event Grid?
+14. What is Azure IoT Hub, and how does it differ from Event Hubs?
+15. What is Event Hubs Capture, and where does it write data?
+16. What is the Event Hubs Kafka-compatible endpoint?
+17. What are the Event Hubs tiers (Standard, Premium, Dedicated), and what are throughput units and processing units?
+18. What is the retention period in Event Hubs, and how does it affect replay?
+
+Azure processing services
+19. What is Azure Stream Analytics (ASA), and when would you choose it?
+20. What are the inputs and outputs supported by ASA?
+21. What is a Streaming Unit in ASA?
+22. How does ASA differ from Spark Structured Streaming?
+23. What is Microsoft Fabric Real-Time Intelligence (Eventstream, Eventhouse/KQL)?
+
+Databricks basics
+24. What is Spark Structured Streaming? What is its programming model (unbounded table)?
+25. What are sources and sinks in Structured Streaming?
+26. What are the output modes: append, update, complete? When is each valid?
+27. What are triggers (processing time, availableNow, once, continuous)?
+28. What is a checkpoint, and what does it store?
+29. How do you read from Event Hubs in Databricks (Kafka connector vs Event Hubs connector)?
+30. What is Delta Lake, and why is it a good streaming source and sink?
+31. How do you write a stream to a Delta table?
+32. What is the difference between readStream and read?
+
+Level 2: Intermediate
+
+Structured Streaming internals
+33. Explain the micro-batch execution model: offsets, commit log, state store.
+34. What is the difference between trigger(availableNow=True) and trigger(once=True)?
+35. What does the checkpoint directory contain (offsets, commits, state, metadata)?
+36. What happens if you delete or change the checkpoint location?
+37. What changes to a streaming query are allowed or disallowed between restarts?
+38. How does Spark guarantee exactly-once semantics end to end?
+39. What makes a sink idempotent, and why does it matter?
+40. How do you handle maxOffsetsPerTrigger and maxEventsPerTrigger?
+41. How does startingOffsets (earliest/latest) behave on first run vs restart?
+42. How do you stop, restart, and monitor a streaming query?
+
+Windowing, watermarks, and late data
+43. What are tumbling, sliding, and session windows?
+44. What is a watermark, and how is it defined in Spark?
+45. How does the watermark decide when to drop state and late data?
+46. What happens to late events that arrive after the watermark?
+47. Why is the watermark required for aggregations in append mode?
+48. How do you choose the watermark delay?
+49. How are windows handled in Stream Analytics (tumbling, hopping, sliding, session, snapshot)?
+50. How do late arrival and out-of-order policies work in ASA?
+
+Joins and aggregations
+51. What types of stream-static and stream-stream joins does Spark support?
+52. Why do stream-stream joins need watermarks and time constraints?
+53. How do you enrich a stream with a slowly changing dimension table?
+54. What happens if the static Delta table changes while the stream runs?
+55. What is dropDuplicates with a watermark, and how do you deduplicate events?
+56. What are stateful vs stateless operations? Give examples.
+
+Auto Loader and ingestion
+57. What is Auto Loader (cloudFiles), and how does it differ from plain file streaming?
+58. Explain directory listing mode vs file notification mode.
+59. How does Auto Loader handle schema inference and schema evolution?
+60. What is rescuedDataColumn?
+61. How does Auto Loader track processed files (RocksDB)?
+62. Auto Loader vs COPY INTO: when would you use each?
+63. How do you ingest from ADLS Gen2 using Event Grid notifications?
+
+Delta Lake in streaming
+64. What is the Delta transaction log, and how does streaming read from it?
+65. What are ignoreChanges, ignoreDeletes, and skipChangeCommits?
+66. How do you stream from a Delta table's Change Data Feed?
+67. How do you handle the small-files problem from streaming writes?
+68. What are optimized writes and auto compaction?
+69. How do you use MERGE inside foreachBatch for upserts?
+70. What is foreachBatch, and what are its idempotency pitfalls?
+71. How do you implement SCD Type 1 and Type 2 in a streaming pipeline?
+72. How do you handle schema evolution in a streaming Delta write (mergeSchema)?
+
+Lakeflow Spark Declarative Pipelines (formerly Delta Live Tables)
+73. What is DLT / Lakeflow Spark Declarative Pipelines?
+74. Streaming tables vs materialized views: what is the difference?
+75. How do expectations (EXPECT, DROP ROW, FAIL UPDATE) enforce data quality?
+76. What is APPLY CHANGES INTO (CDC), and how does it handle out-of-order records?
+77. Triggered vs continuous pipelines: when do you use each?
+78. What is the difference between Core, Pro, and Advanced editions (features and cost)?
+79. How does the pipeline manage checkpoints and retries automatically?
+
+Medallion architecture
+80. How do you design bronze, silver, and gold layers for a streaming pipeline?
+81. Should bronze store raw payloads as-is? Why?
+82. How do you handle bad or malformed records (dead-letter pattern)?
+83. How do you reprocess or backfill historical data in a streaming design?
+
+Level 3: Advanced
+
+State management and performance
+84. What is the state store, and where is it stored (HDFS-backed vs RocksDB)?
+85. When and why should you enable the RocksDB state store provider?
+86. How do you diagnose state growth and fix unbounded state?
+87. What is transformWithState (arbitrary stateful processing), and how does it differ from flatMapGroupsWithState?
+88. What are state TTL and the State Reader API for debugging?
+89. How do you tune spark.sql.shuffle.partitions for streaming, given it is fixed once the checkpoint exists?
+90. What causes data skew in streaming aggregations, and how do you mitigate it?
+91. How do you identify bottlenecks using the Streaming tab and the Spark UI (input rate, process rate, batch duration)?
+92. What do inputRowsPerSecond, processedRowsPerSecond, and latestOffset in StreamingQueryProgress tell you?
+93. How do you handle backpressure?
+94. How do you reduce end-to-end latency in Databricks streaming?
+95. What is Real-Time Mode in Structured Streaming, and what latencies does it target?
+96. Continuous processing vs micro-batch: tradeoffs?
+
+Reliability and fault tolerance
+97. How does Spark recover after a driver or executor failure?
+98. How do you configure job retries and auto-restart in Databricks Jobs/Workflows?
+99. How do you design for exactly-once when the sink isn't Delta (e.g., Cosmos DB, SQL DB)?
+100. How do you handle poison messages and schema drift in Event Hubs data?
+101. How do you handle duplicate events from producers (at-least-once delivery)?
+102. What happens when the Event Hubs retention expires before your job catches up?
+103. How do you handle Event Hubs throttling (429 / server busy errors)?
+104. How do you design multi-region disaster recovery for streaming on Azure (geo-replication, Event Hubs Geo-DR)?
+105. What is the difference between Event Hubs Geo-disaster recovery and Geo-replication?
+
+Event Hubs deep dive
+106. How does partition key hashing work, and how do you avoid hot partitions?
+107. How do you scale consumers when partitions are fixed? What is the relationship between partition count and parallelism?
+108. How do you increase partitions after creation (Premium/Dedicated vs Standard)?
+109. What is a consumer checkpoint in the Event Hubs SDK vs a Spark checkpoint?
+110. What is Schema Registry in Event Hubs (Avro)? How do you integrate it with Spark?
+111. How do you secure Event Hubs: SAS vs Entra ID (RBAC), managed identity, private endpoints, VNet rules?
+112. How do you parse the Kafka-format value column (binary → string → JSON/Avro)?
+113. What is the Event Hubs Capture + Databricks pattern, and when is it better than direct streaming?
+
+CDC and database streaming
+114. How do you stream CDC from Azure SQL, SQL Server, or Cosmos DB into the lakehouse?
+115. What are the Debezium, Kafka Connect, and Event Hubs options on Azure?
+116. How do you apply CDC events (insert/update/delete) with correct ordering using a sequence column?
+117. How do you handle deletes and tombstones in a lakehouse?
+118. What is the Cosmos DB Change Feed, and how do you consume it with Spark?
+
+Governance, security, and operations
+119. How does Unity Catalog govern streaming tables, volumes, and external locations?
+120. How do you authenticate Databricks to Event Hubs and ADLS using managed identity or service principals, with secrets in Key Vault-backed scopes?
+121. How do you manage secrets, network isolation (VNet injection, Private Link), and data exfiltration risks?
+122. How do you track lineage and quality for streaming tables?
+123. How do you implement CI/CD for streaming jobs (Databricks Asset Bundles, Azure DevOps, GitHub Actions)?
+124. How do you test streaming code (unit tests with MemoryStream, integration tests)?
+125. How do you deploy changes to a running stateful query without losing state?
+126. How do you monitor and alert (Azure Monitor, Log Analytics, Databricks system tables, query listeners)?
+127. What metrics matter for SLAs: lag, throughput, batch duration, watermark delay?
+
+Cost optimization
+128. Always-on cluster vs availableNow scheduled runs: how do you decide?
+129. How do you choose cluster type and size (job clusters, autoscaling, spot instances, serverless)?
+130. How does enhanced autoscaling in pipelines differ from standard autoscaling?
+131. How do you reduce Event Hubs cost (throughput units, auto-inflate, tier choice)?
+132. Stream Analytics vs Databricks vs Fabric: how do you compare cost and effort?
+
+Level 4: Architecture and Scenario-Based
+Design a real-time clickstream analytics pipeline on Azure end to end.
+Design an IoT telemetry pipeline for millions of devices (IoT Hub → Event Hubs → Databricks → Delta → Power BI).
+Design a fraud detection pipeline with sub-second latency requirements.
+Design a CDC pipeline from on-prem SQL Server to a lakehouse with SCD2.
+How would you migrate a batch ETL pipeline to streaming? What would you check first?
+When should you NOT use streaming? When is batch or availableNow better?
+Your streaming job's lag is growing steadily. How do you troubleshoot?
+Your state store is growing without bound. What are the likely causes and fixes?
+Aggregates in the dashboard don't match the batch results. What could be wrong (late data, watermark, duplicates)?
+A job restarted and reprocessed data from hours ago. What happened?
+You need to change the aggregation logic of a stateful query in production. How do you do it safely?
+The source schema changed (new column, type change) mid-stream. How do you cope?
+Design a multi-tenant streaming platform with isolation and chargeback.
+How would you serve streaming results at low latency (Delta → Synapse/SQL Warehouse, Cosmos DB, Redis, Eventhouse)?
+Compare Databricks Structured Streaming, Azure Stream Analytics, Fabric Eventstreams, and Flink on Azure (HDInsight/AKS or Confluent). When do you pick each?
+How would you combine streaming with ML (real-time feature computation, model inference on streams, Feature Store)?
+Explain how you'd guarantee end-to-end exactly-once from Event Hubs to Delta to a downstream database.
+Walk me through a streaming project you built: the challenges, your decisions, and measurable results.
