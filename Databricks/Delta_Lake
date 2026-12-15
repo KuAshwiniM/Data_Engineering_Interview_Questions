@@ -137,15 +137,120 @@ Merge conflict handling.
 
 Section 7 – Performance Optimization (126–140)
 What is OPTIMIZE?
+a Delta Lake maintenance command that rewrites small data files into fewer, larger files (typically targeting around 1 GB) 
+to speed up reads and cut storage/metadata overhead. A command that compacts fragmented table files and logs the swap in _delta_log (remove actions for old files, add actions for new ones). 
+Old files stay on disk until VACUUM cleans them up, preserving Time Travel
+
 Why use OPTIMIZE?
+Frequent appends, updates, and streaming jobs degrade table layout. 
+Running OPTIMIZE regularly (idempotent, safe to schedule) improves read latency and reduces file-listing overhead.
+
 Explain file compaction.
+File compaction: The process of merging many small files into target-sized files—commonly using a bin-packing algorithm
+so query engines spend less time opening, planning, and closing files.
+
 What is ZORDER?
-How does ZORDER work?
-When should you use ZORDER?
+-ordering in Databricks is a multi-dimensional clustering technique run via OPTIMIZE ... ZORDER BY that co-locates related values in the same data files 
+so query engines can skip irrelevant files and read less data. Note that in modern Databricks runtimes (13.3 LTS+), 
+Databricks recommends liquid clustering for new tables instead of Z-ordering, and the two cannot be used together on the same table.
+OPTIMIZE events
+WHERE date >= current_timestamp() - INTERVAL 1 day
+ZORDER BY (eventType, userId);
+
+• Data skipping: Z-ordering groups similar values together in files, helping per-file min/max statistics skip non-matching files during queries.
+• High-cardinality filter columns: Best suited for columns with many distinct values frequently used in WHERE filters (such as IDs, timestamps, or event types) rather than low-cardinality partition columns.
+• Keep column counts low: You can pass multiple columns, but effectiveness drops as you add more columns (commonly kept to 3–4 or fewer).
+• Statistics must be collected: Z-ordering is ineffective on columns without collected statistics (such as columns excluded from stats collection or truncated long strings).
+• Incremental re-runs: It is not idempotent and doesn't rewrite unchanged partitions with no effect, though it generally needs to be run periodically as new data arrives.
+
+• What is ZORDER? A multi-dimensional data-layout option (OPTIMIZE ... ZORDER BY (col1, col2)) that physically co-locates related values across one or more columns inside data files.
+• How does ZORDER work? It maps multi-column values along a Z-order (Morton) space-filling curve during rewrites, tightening min/max column statistics per file so engines can bypass irrelevant files.
+• When should you use ZORDER? Use it on high-cardinality filter/join columns (usually capped around 3–4 columns) when query patterns are fairly steady and you can afford periodic rewrites—noting that ZORDER isn't purely incremental and adding columns dilutes skipping effectiveness.
+• Data skipping: Using file-level metadata (like min/max statistics) to avoid reading files whose ranges cannot satisfy a query's WHERE predicate.
+• File pruning: Skipping entire data files during query planning/execution based on statistics or layout metadata (the practical result of data skipping at the file level).
+• Partition pruning: Skipping whole partition directories/folders before touching files when a query filters on partition columns.
+
 Explain data skipping.
 Explain file pruning.
 Explain partition pruning.
+
 Explain Liquid Clustering.
+Liquid clustering is a data layout optimization feature in Databricks that replaces traditional Hive-style partitioning and ZORDER to speed up queries and simplify table management. Instead of locking data into rigid partition folders, it organizes data based on clustering keys and adapts over time without forcing you to rewrite existing data when keys change.
+
+Why It Matters
+
+• Flexible keys: You can change clustering keys later using ALTER TABLE without rewriting existing files.
+• Better file sizing and data skipping: Helps avoid small-file issues, data skew, and over- or under-partitioning, letting queries skip irrelevant files.
+• Incremental maintenance: OPTIMIZE clusters new or relevant data incrementally rather than re-processing the whole table every time.
+• Broad table support: Works for Delta Lake tables (GA from Databricks Runtime 15.4 LTS+) and managed Apache Iceberg tables (GA from Databricks Runtime 16.4 LTS+), including streaming tables and materialized views.
+
+How It's Used
+
+• Manual keys: Define columns frequently used in query filters (WHERE clauses) with CLUSTER BY (col1, col2) when creating or altering a table.
+• Automatic liquid clustering (CLUSTER BY AUTO): Uses predictive optimization to pick and adjust clustering keys based on your query workload.
+• Running clustering: Triggered automatically with predictive optimization enabled, or manually/on a schedule via OPTIMIZE table_name.
+
+
+Liquid clustering replaces table partitioning and ZORDER in Databricks by organizing data dynamically with CLUSTER BY (or CLUSTER BY AUTO) 
+instead of static folder partitions. You can enable it on new tables, alter existing tables, or trigger clustering incrementally with OPTIMIZE.
+
+
+1. Create a New Clustered Table
+
+Use CLUSTER BY with columns you frequently filter or join on (up to 4 columns):
+sql
+CREATE TABLE main.sales.orders (
+  order_id BIGINT,
+  customer_id BIGINT,
+  order_date DATE,
+  region STRING,
+  amount DECIMAL(10, 2)
+)
+USING DELTA
+CLUSTER BY (customer_id, order_date);
+
+
+2. Use Automatic Liquid Clustering (CLUSTER BY AUTO)
+
+For Unity Catalog managed tables with predictive optimization, you can let Databricks pick and evolve clustering keys automatically based on query patterns:
+sql
+CREATE TABLE main.sales.orders_auto (
+  order_id BIGINT,
+  customer_id BIGINT,
+  order_date DATE,
+  region STRING
+)
+USING DELTA
+CLUSTER BY AUTO;
+Use code with caution.
+
+3. Enable or Change Clustering on an Existing Table
+
+You can add or update clustering keys without rewriting existing data files:
+sql
+-- Add or change clustering keys on an existing table
+ALTER TABLE main.sales.orders
+CLUSTER BY (customer_id, region);
+
+-- Convert a partitioned table to liquid clustering
+ALTER TABLE main.sales.legacy_orders
+REPLACE PARTITIONED BY WITH CLUSTER BY (customer_id, order_date);
+
+-- Remove clustering keys
+ALTER TABLE main.sales.orders
+CLUSTER BY NONE;
+Use code with caution.
+
+4. Trigger Clustering and Inspect Keys
+
+If predictive optimization is not enabled, run OPTIMIZE to incrementally cluster new or updated data:
+sql
+OPTIMIZE main.sales.orders;
+
+-- Check clustering configuration and table details
+DESCRIBE EXTENDED main.sales.orders;
+
+Use CLUSTER BY with columns you frequently filter or join on (up to 4 columns):
 When is Liquid Clustering better than partitioning?
 Small file problem.
 Large file problem.
