@@ -125,6 +125,7 @@ Migration from Hive Metastore.
 Troubleshooting permissions.
 Multi-cloud governance.
 Disaster recovery considerations.
+
 Section 5 – Storage (121–145)
 Explain DBFS.
 Is DBFS still recommended for new workloads?
